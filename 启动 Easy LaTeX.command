@@ -30,6 +30,14 @@ if ! cmp -s manifest.xml "$target/EasyLaTeX.xml"; then
   print "已为当前用户安装 Easy LaTeX。若菜单未出现，请重新打开 Word。"
 fi
 
+target="$HOME/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef"
+mkdir -p "$target"
+if ! cmp -s manifest-powerpoint.xml "$target/EasyLaTeX.xml"; then
+  install -m 644 manifest-powerpoint.xml "$target/EasyLaTeX.xml"
+  print "已为当前用户安装 PowerPoint 版 Easy LaTeX。若菜单未出现，请重新打开 PowerPoint。"
+fi
+
 print "在 Word 选择「开始 → 加载项 → 开发人员加载项 → Easy LaTeX」。"
+print "在 PowerPoint 选择「插入 → 加载项 → 我的加载项 → 开发人员加载项 → Easy LaTeX」。"
 print "使用期间请保留此窗口。按 Control+C 停止排版服务。"
 exec "$node_bin" server.mjs

@@ -11,6 +11,8 @@ const files = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],
   ["/word.mjs", ["word.mjs", "text/javascript; charset=utf-8"]],
+  ["/powerpoint.mjs", ["powerpoint.mjs", "text/javascript; charset=utf-8"]],
+  ["/host.mjs", ["host.mjs", "text/javascript; charset=utf-8"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
 ]);
 
@@ -46,12 +48,12 @@ const server = createServer({ requestTimeout: 20_000 }, async (request, response
   for (const [name, value] of Object.entries(securityHeaders)) response.setHeader(name, value);
 
   if (request.headers.host !== host + ":" + port) {
-    json(response, 403, { error: "请从 Word 的 Easy LaTeX 任务窗格打开。" });
+    json(response, 403, { error: "请从 Word 或 PowerPoint 的 Easy LaTeX 任务窗格打开。" });
     return;
   }
 
   try {
-    // Word adds host information to the task pane URL as query parameters.
+    // Office adds host information to the task pane URL as query parameters.
     const asset = files.get(request.url.split("?", 1)[0]);
     if (request.method === "POST" && ["/render", "/clipboard"].includes(request.url)) {
       if (request.headers.origin !== origin ||

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:type="TaskPaneApp">
+  <Id>f2304839-3974-44a6-8a5d-a42ee6ce1f23</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Easy LaTeX</ProviderName>
+  <DefaultLocale>zh-cn</DefaultLocale>
+  <DisplayName DefaultValue="Easy LaTeX"/>
+  <Description DefaultValue="在 Mac 版 PowerPoint 中输入、预览和修改 LaTeX 矢量公式。"/>
+  <Hosts>
+    <Host Name="Presentation"/>
+  </Hosts>
+  <Requirements>
+    <Sets>
+      <Set Name="PowerPointApi" MinVersion="1.5"/>
+      <Set Name="ImageCoercion" MinVersion="1.2"/>
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="http://127.0.0.1:43127/"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+</OfficeApp>

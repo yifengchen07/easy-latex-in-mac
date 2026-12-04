@@ -1,4 +1,5 @@
-import { previewUrl, readSelection, renderPng, updateEquationNumbers, writeFormula } from "./word.mjs";
+import { previewUrl, renderPng } from "./word.mjs";
+import { adapterFor } from "./host.mjs";
 
 const form = document.querySelector("#equation");
 const source = document.querySelector("#source");
@@ -16,11 +17,12 @@ const previewImage = document.querySelector("#preview-image");
 const previewPlaceholder = document.querySelector("#preview-placeholder");
 const fontNote = document.querySelector("#font-note");
 const styleNote = document.querySelector("#style-note");
+const hostNote = document.querySelector("#host-note");
 const status = document.querySelector("#status");
 const editors = [source, preamble, font, style, size];
 const clipboardButtons = document.querySelectorAll("[data-clipboard]");
 
-let wordReady = false;
+let hostApi = null;
 let writing = false;
 let editTitle = null;
 let timer = null;
@@ -34,11 +36,12 @@ function setStatus(message, error = false) {
 }
 
 function syncButtons() {
-  insert.disabled = !wordReady || writing || !source.value.trim();
-  read.disabled = !wordReady || writing;
+  insert.disabled = !hostApi || writing || !source.value.trim();
+  read.disabled = !hostApi || writing;
   update.hidden = !editTitle;
-  update.disabled = !wordReady || writing || !source.value.trim();
-  renumber.disabled = !wordReady || writing;
+  update.disabled = !hostApi || writing || !source.value.trim();
+  renumber.hidden = !hostApi?.updateEquationNumbers;
+  renumber.disabled = !hostApi?.updateEquationNumbers || writing;
   for (const button of clipboardButtons) button.disabled = writing;
 }
 
@@ -149,7 +152,7 @@ async function refreshPreview() {
     const formula = await request;
     if (currentRender?.promise !== request) return;
     showPreview(formula);
-    setStatus(wordReady ? "" : "打开 Word 中的 Easy LaTeX 以插入公式。");
+    setStatus(hostApi ? "" : "打开 Word 或 PowerPoint 中的 Easy LaTeX 以插入公式。");
   } catch (error) {
     if (error.name !== "AbortError") {
       clearPreview();
@@ -176,15 +179,15 @@ async function insertOrUpdate(replaceTitle) {
   clearTimeout(timer);
   syncButtons();
   for (const field of editors) field.disabled = true;
-  setStatus("正在排版并写入 Word…");
+  setStatus("正在排版并写入 " + hostApi.name + "…");
   try {
     const formula = await renderCurrent();
     showPreview(formula);
-    const result = await writeFormula(formula, await renderPng(formula), replaceTitle);
+    const result = await hostApi.writeFormula(formula, hostApi.needsPng ? await renderPng(formula) : null, replaceTitle);
     editTitle = null;
     setStatus(result.warning || (replaceTitle ? "已更新所选公式。" : "已插入公式。"), Boolean(result.warning));
   } catch (error) {
-    setStatus(error.message || "Word 无法写入公式，请检查文档是否可编辑。", true);
+    setStatus(error.message || "无法写入公式，请检查文件是否可编辑。", true);
   } finally {
     writing = false;
     for (const field of editors) field.disabled = false;
@@ -237,7 +240,7 @@ renumber.addEventListener("click", async () => {
   syncButtons();
   setStatus("正在更新公式编号…");
   try {
-    await updateEquationNumbers();
+    await hostApi.updateEquationNumbers();
     setStatus("已按文档顺序更新公式编号。");
   } catch (error) {
     setStatus(error.message || "编号更新失败，请在 Word 中选中编号并更新域。", true);
@@ -248,11 +251,11 @@ renumber.addEventListener("click", async () => {
 });
 read.addEventListener("click", async () => {
   try {
-    const formula = await readSelection();
+    const formula = await hostApi.readSelection();
     if (!formula) {
       editTitle = null;
       syncButtons();
-      setStatus("请在 Word 中选中一个由 Easy LaTeX 插入的公式。", true);
+      setStatus("请在 " + hostApi.name + " 中选中一个由 Easy LaTeX 插入的公式。", true);
       return;
     }
     source.value = formula.source;
@@ -271,7 +274,7 @@ read.addEventListener("click", async () => {
   }
 });
 
-async function connectWord() {
+async function connectHost() {
   // The CDN script loads asynchronously so the formula preview also works in a browser on its own.
   const script = document.querySelector("script[async]");
   if (!window.Office) {
@@ -283,9 +286,16 @@ async function connectWord() {
   }
   if (window.Office) {
     const { host } = await Office.onReady();
-    wordReady = host === Office.HostType.Word && Office.context.requirements.isSetSupported("WordApi", "1.3");
+    hostApi = adapterFor(host, Office.context.requirements);
+    if (hostApi?.name === "PowerPoint") {
+      style.value = "display";
+      size.value = "24";
+      hostNote.textContent = "公式以矢量图插入当前幻灯片，可拖动和缩放，不添加自动编号。选中公式图可读取源码并更新。";
+    } else if (hostApi?.name === "Word") {
+      hostNote.textContent = "行间公式使用三列表格，公式居中、编号靠右。选中公式图即可读取源码并更新。";
+    }
   }
   syncButtons();
-  setStatus(wordReady ? "" : "打开 Word 中的 Easy LaTeX 以插入公式。");
+  setStatus(hostApi ? "" : "打开 Word 或 PowerPoint 中的 Easy LaTeX 以插入公式。");
 }
-connectWord().catch(() => setStatus("无法连接 Word。请关闭并重新打开任务窗格。", true));
+connectHost().catch((error) => setStatus(error.message || "无法连接 Office。请关闭并重新打开任务窗格。", true));
