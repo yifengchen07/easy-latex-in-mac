@@ -17,7 +17,10 @@ test("PowerPoint source survives tag capitalization and rejects corrupt or forei
   for (const value of [null, "ordinary image", "1:FFFF", "1:7B7D", "1:ABC", "2:1234"]) {
     assert.equal(decodeFormula(value), null);
   }
-  assert.equal(decodeFormula(encodeFormula({ ...formula, size: 100 }, "id")), null);
+  for (const size of [48, 72, 96, 144]) {
+    assert.equal(decodeFormula(encodeFormula({ ...formula, size }, "id"))?.size, size);
+  }
+  assert.equal(decodeFormula(encodeFormula({ ...formula, size: 145 }, "id")), null);
 });
 
 test("PowerPoint placement fits large new images and retains position, rotation and scaling on updates", () => {
@@ -103,7 +106,7 @@ test("PowerPoint inserts SVG, saves source on the shape and never creates table 
 test("PowerPoint replaces a selected formula only after the new image and source are saved", async () => {
   const f = fixture({ selected: true });
   try {
-    const next = { ...formula, font: "times", width: 300, height: 60 };
+    const next = { ...formula, font: "times", size: 144, width: 300, height: 60 };
     await writeFormula(next, null, "old");
     assert.equal(f.shapes.length, 1);
     const insert = f.events.find(([event]) => event === "svg");
@@ -116,7 +119,9 @@ test("PowerPoint replaces a selected formula only after the new image and source
     const deleteIndex = f.events.findIndex(([event]) => event === "delete");
     assert.ok(deleteIndex > tagIndex);
     assert.ok(f.events.slice(tagIndex, deleteIndex).some(([event]) => event === "sync"));
-    assert.equal((await readSelection()).font, "times");
+    const loaded = await readSelection();
+    assert.equal(loaded.font, "times");
+    assert.equal(loaded.size, 144);
   } finally { f.restore(); }
 });
 
@@ -155,8 +160,10 @@ test("host routing keeps Word numbering separate and requires SVG support for Po
   const ppt = adapterFor("PowerPoint", requirements);
   assert.equal(typeof word.updateEquationNumbers, "function");
   assert.equal(word.needsPng, true);
+  assert.equal(word.maxSize, 36);
   assert.equal(ppt.updateEquationNumbers, undefined);
   assert.equal(ppt.needsPng, false);
+  assert.equal(ppt.maxSize, 144);
   assert.equal(adapterFor("Excel", requirements), null);
   assert.throws(() => adapterFor("PowerPoint", { isSetSupported: (name) => name !== "ImageCoercion" }), /SVG/);
 });

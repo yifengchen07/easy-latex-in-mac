@@ -35,6 +35,24 @@ test("renders both font modes and preserves the inline baseline", async () => {
   assert.ok(display.height > cm.height);
 });
 
+test("large PowerPoint sizes render in both fonts without widening Word's size range", async () => {
+  for (const size of [48, 72, 96, 144]) {
+    assert.equal(validateFormula({ ...input, host: "PowerPoint", size }).size, size);
+    assert.throws(() => validateFormula({ ...input, size }), /8–36/);
+  }
+  for (const size of [7, 145, 72.5, NaN]) {
+    assert.throws(() => validateFormula({ ...input, host: "PowerPoint", size }), /8–144/);
+  }
+  const small = await renderFormula({ ...input, source: "x^2+y^2", style: "display", host: "PowerPoint", size: 24 });
+  for (const font of ["cm", "times"]) {
+    const large = await renderFormula({ ...input, source: "x^2+y^2", style: "display", host: "PowerPoint", size: 144, font });
+    assert.equal(large.size, 144);
+    assert.ok(large.width > small.width * 4);
+    assert.ok(large.height > small.height * 4);
+    assert.match(large.svg, /<path\b/);
+  }
+});
+
 test("loads installed packages, defines macros and renders a complete align environment", async () => {
   const preamble = String.raw`\usepackage{mathtools,cancel}
 \DeclarePairedDelimiter{\abs}{\lvert}{\rvert}

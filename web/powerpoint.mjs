@@ -17,7 +17,7 @@ export function decodeFormula(value) {
     if (version !== 1 || typeof id !== "string" || !id || typeof source !== "string" ||
       !source.trim() || source.length > 12000 || typeof preamble !== "string" || preamble.length > 12000 ||
       !["cm", "times"].includes(font) || !["inline", "display", "raw"].includes(style) ||
-      !Number.isInteger(size) || size < 8 || size > 36 ||
+      !Number.isInteger(size) || size < 8 || size > 144 ||
       !Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
     return { title: id, source, preamble, font, style, size, width, height };
   } catch {

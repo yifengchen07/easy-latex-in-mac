@@ -111,8 +111,9 @@ function requestFormula(input, signal) {
 
 function renderCurrent() {
   const input = { source: source.value, preamble: preamble.value, font: font.value, style: style.value, size: size.valueAsNumber };
+  if (hostApi?.name === "PowerPoint") input.host = "PowerPoint";
   if (!source.value.trim()) return Promise.reject(new Error("请输入 LaTeX 公式。"));
-  if (!size.validity.valid) return Promise.reject(new Error("请输入 8–36 pt 的整数字号。"));
+  if (!size.validity.valid) return Promise.reject(new Error(`请输入 ${size.min}–${size.max} pt 的整数字号。`));
   const key = JSON.stringify(input);
   if (currentRender?.key === key) return currentRender.promise;
   currentRender?.controller.abort();
@@ -287,6 +288,7 @@ async function connectHost() {
   if (window.Office) {
     const { host } = await Office.onReady();
     hostApi = adapterFor(host, Office.context.requirements);
+    if (hostApi) size.max = String(hostApi.maxSize);
     if (hostApi?.name === "PowerPoint") {
       style.value = "display";
       size.value = "24";
