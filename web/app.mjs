@@ -1,4 +1,4 @@
-import { previewUrl, readSelection, renderPng, writeFormula } from "./word.mjs";
+import { previewUrl, readSelection, renderPng, updateEquationNumbers, writeFormula } from "./word.mjs";
 
 const form = document.querySelector("#equation");
 const source = document.querySelector("#source");
@@ -10,6 +10,7 @@ const size = document.querySelector("#size");
 const read = document.querySelector("#read");
 const insert = document.querySelector("#insert");
 const update = document.querySelector("#update");
+const renumber = document.querySelector("#renumber");
 const preview = document.querySelector("#preview");
 const previewImage = document.querySelector("#preview-image");
 const previewPlaceholder = document.querySelector("#preview-placeholder");
@@ -37,6 +38,7 @@ function syncButtons() {
   read.disabled = !wordReady || writing;
   update.hidden = !editTitle;
   update.disabled = !wordReady || writing || !source.value.trim();
+  renumber.disabled = !wordReady || writing;
   for (const button of clipboardButtons) button.disabled = writing;
 }
 
@@ -178,9 +180,9 @@ async function insertOrUpdate(replaceTitle) {
   try {
     const formula = await renderCurrent();
     showPreview(formula);
-    await writeFormula(formula, await renderPng(formula), replaceTitle);
+    const result = await writeFormula(formula, await renderPng(formula), replaceTitle);
     editTitle = null;
-    setStatus(replaceTitle ? "已更新所选公式。" : "已插入公式。");
+    setStatus(result.warning || (replaceTitle ? "已更新所选公式。" : "已插入公式。"), Boolean(result.warning));
   } catch (error) {
     setStatus(error.message || "Word 无法写入公式，请检查文档是否可编辑。", true);
   } finally {
@@ -229,6 +231,21 @@ source.addEventListener("keydown", (event) => {
 });
 insert.addEventListener("click", () => insertOrUpdate(null));
 update.addEventListener("click", () => insertOrUpdate(editTitle));
+renumber.addEventListener("click", async () => {
+  if (writing) return;
+  writing = true;
+  syncButtons();
+  setStatus("正在更新公式编号…");
+  try {
+    await updateEquationNumbers();
+    setStatus("已按文档顺序更新公式编号。");
+  } catch (error) {
+    setStatus(error.message || "编号更新失败，请在 Word 中选中编号并更新域。", true);
+  } finally {
+    writing = false;
+    syncButtons();
+  }
+});
 read.addEventListener("click", async () => {
   try {
     const formula = await readSelection();
